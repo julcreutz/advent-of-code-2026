@@ -1,10 +1,12 @@
 mod common;
 mod day1;
 mod day2;
+mod day3;
 
 fn main() {
     //day1()
-    day2()
+    //day2()
+    day3()
 }
 
 fn day1() {
@@ -20,5 +22,10 @@ fn day2() {
     println!("{result}");
 
     let result = day2::calculate_max_possible_distance();
+    println!("{result}");
+}
+
+fn day3() {
+    let result = day3::count_squares();
     println!("{result}");
 }
