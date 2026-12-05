@@ -2,11 +2,13 @@ mod common;
 mod day1;
 mod day2;
 mod day3;
+mod day4;
 
 fn main() {
     //day1()
     //day2()
-    day3()
+    //day3()
+    day4()
 }
 
 fn day1() {
@@ -27,5 +29,10 @@ fn day2() {
 
 fn day3() {
     let result = day3::count_squares();
+    println!("{result}");
+}
+
+fn day4() {
+    let result = day4::calculate_fewest_instructions();
     println!("{result}");
 }

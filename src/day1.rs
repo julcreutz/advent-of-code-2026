@@ -23,5 +23,5 @@ pub fn multiply_three_least_common_ids() -> i32 {
 }
 
 fn parse_ids() -> impl Iterator<Item = i32> {
-    common::parse_file_by_lines::<i32>("inputs/day1.txt")
+    common::parse_file_by_lines("inputs/day1.txt").map(|s| s.parse().expect("Failed to parse input"))
 }
