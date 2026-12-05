@@ -1,7 +1,6 @@
 use std::collections::HashSet;
 use std::fmt::{Display, Formatter};
 use std::str::FromStr;
-use itertools::Itertools;
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
 enum Color {
@@ -47,20 +46,6 @@ struct Barcode(Vec<Color>);
 
 impl Barcode {
     fn calculate_best_instruction(&self) -> u32 {
-        let unique_colors: HashSet<Color> = self.0
-            .clone()
-            .into_iter()
-            .filter(|c| *c != Color::Unknown)
-            .collect();
-
-        if unique_colors.len() == 0 {
-            return 1;
-        }
-
-        if unique_colors.len() == 1 {
-            return 1;
-        }
-
         for p in 1..=self.0.len() {
             let mut colors = vec![Color::Unknown; p];
             let mut rejected = false;
@@ -76,7 +61,10 @@ impl Barcode {
 
                 if colors[modulo] == Color::Unknown {
                     colors[modulo] = current;
-                } else if colors[modulo] != current {
+                    continue;
+                }
+
+                if colors[modulo] != current {
                     rejected = true;
                     break;
                 }
