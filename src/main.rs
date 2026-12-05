@@ -3,12 +3,14 @@ mod day1;
 mod day2;
 mod day3;
 mod day4;
+mod day5;
 
 fn main() {
     //day1()
     //day2()
     //day3()
-    day4()
+    //day4()
+    day5()
 }
 
 fn day1() {
@@ -34,5 +36,13 @@ fn day3() {
 
 fn day4() {
     let result = day4::calculate_fewest_instructions();
+    println!("{result}");
+}
+
+fn day5() {
+    let result = day5::calculate_sum_of_all_possible_inputs_for_at_most_three_presses();
+    println!("{result}");
+
+    let result = day5::calculate_sum_of_all_reachable_numbers();
     println!("{result}");
 }

@@ -111,6 +111,6 @@ fn parse_barcodes() -> impl Iterator<Item = Barcode> {
 }
 
 fn parse_barcode() -> Barcode {
-    let single = crate::common::parse_file_by_lines("inputs/day4.txt").fold(String::new(), |a, b| a + &b);
+    let single = crate::common::parse_file("inputs/day4.txt");
     Barcode::from_str(&single).expect("Failed to parse barcode")
 }
