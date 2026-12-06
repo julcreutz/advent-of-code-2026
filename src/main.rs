@@ -4,13 +4,15 @@ mod day2;
 mod day3;
 mod day4;
 mod day5;
+mod day6;
 
 fn main() {
     //day1()
     //day2()
     //day3()
     //day4()
-    day5()
+    //day5()
+    day6()
 }
 
 fn day1() {
@@ -44,5 +46,13 @@ fn day5() {
     println!("{result}");
 
     let result = day5::calculate_sum_of_all_reachable_numbers();
+    println!("{result}");
+}
+
+fn day6() {
+    let result = day6::find_middle();
+    println!("{result}");
+
+    let result = day6::find_coordinates_of_2026();
     println!("{result}");
 }
