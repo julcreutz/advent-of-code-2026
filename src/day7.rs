@@ -47,6 +47,7 @@ pub fn find_x() -> IVec2 {
 fn find(location: Location) -> IVec2 {
     let mut coordinates: HashMap<Location, IVec2> = HashMap::new();
     let mut instructions: Vec<Instruction> = parse_instructions().collect();
+    let mut failed = false;
 
     while !coordinates.contains_key(&location) {
         let mut remove = HashSet::new();
@@ -93,9 +94,14 @@ fn find(location: Location) -> IVec2 {
             continue;
         }
 
+        failed = true;
+        break;
+    }
+
+    if failed {
         println!("Known coordinates:");
 
-        for (location, coordinates) in coordinates {
+        for (location, coordinates) in &coordinates {
             println!("{location}: {coordinates}");
         }
 
@@ -104,6 +110,29 @@ fn find(location: Location) -> IVec2 {
 
         for instruction in &instructions {
             println!("{:?}", instruction);
+        }
+
+        println!();
+        println!("Known coordinates in remaining instructions:");
+
+        for instruction in &instructions {
+            match instruction.1.clone() {
+                Coordinate::Absolute(_) => panic!("Unreachable"),
+                Coordinate::Relative(_, to) => {
+                    if coordinates.contains_key(&to) {
+                        println!("{to}: {}", coordinates[&to]);
+                    }
+                }
+                Coordinate::Between(a, b) => {
+                    if coordinates.contains_key(&a) {
+                        println!("{a}: {}", coordinates[&a]);
+                    }
+
+                    if coordinates.contains_key(&b) {
+                        println!("{b}: {}", coordinates[&b]);
+                    }
+                }
+            }
         }
 
         panic!("Failed to find location");
