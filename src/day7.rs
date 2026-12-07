@@ -34,8 +34,20 @@ impl FromStr for Instruction {
 }
 
 pub fn find_shovel() -> IVec2 {
-    let instructions: Vec<Instruction> = parse_instructions().collect();
     let mut coordinates: HashMap<Location, IVec2> = HashMap::new();
+
+    let instructions: Vec<Instruction> = parse_instructions()
+        .filter(|instruction| {
+            match instruction {
+                Instruction::Absolute(location, absolute) => {
+                    coordinates.insert(location.clone(), *absolute);
+                    false
+                }
+                Instruction::Relative(_, _, _) => true,
+                Instruction::Between(_, _, _) => true
+            }
+        })
+        .collect();
 
     /*for instruction in &instructions {
         println!("{:?}", instruction);
