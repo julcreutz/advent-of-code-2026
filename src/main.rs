@@ -60,6 +60,9 @@ fn day6() {
 }
 
 fn day7() {
-    let result = day7::find_shovel();
+    //let result = day7::find_shovel();
+    //println!("{result}");
+
+    let result = day7::find_x();
     println!("{result}");
 }

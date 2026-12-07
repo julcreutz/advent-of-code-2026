@@ -1,13 +1,13 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::str::FromStr;
 use glam::IVec2;
 
 type Location = String;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq, Hash)]
 struct Instruction(Location, Coordinate);
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq, Hash)]
 enum Coordinate {
     Absolute(IVec2),
     Relative(IVec2, Location),
@@ -37,29 +37,21 @@ impl FromStr for Instruction {
 }
 
 pub fn find_shovel() -> IVec2 {
+    find("SHOVEL".to_string())
+}
+
+pub fn find_x() -> IVec2 {
+    find("X".to_string())
+}
+
+fn find(location: Location) -> IVec2 {
     let mut coordinates: HashMap<Location, IVec2> = HashMap::new();
+    let mut instructions: Vec<Instruction> = parse_instructions().collect();
 
-    let instructions: Vec<Instruction> = parse_instructions()
-        .filter(|instruction| {
-            match instruction.1 {
-                Coordinate::Absolute(absolute) => {
-                    coordinates.insert(instruction.0.clone(), absolute);
-                    false
-                }
-                Coordinate::Relative(_, _) => true,
-                Coordinate::Between(_, _) => true
-            }
-        })
-        .collect();
+    while !coordinates.contains_key(&location) {
+        let mut remove = HashSet::new();
 
-    /*for instruction in &instructions {
-        println!("{:?}", instruction);
-    }*/
-
-    while !coordinates.contains_key("SHOVEL") {
-        let mut updated = false;
-
-        for instruction in &instructions {
+        for instruction in instructions.clone() {
             if coordinates.contains_key(&instruction.0) {
                 continue;
             }
@@ -67,7 +59,7 @@ pub fn find_shovel() -> IVec2 {
             match instruction.1.clone() {
                 Coordinate::Absolute(absolute) => {
                     coordinates.insert(instruction.0.clone(), absolute);
-                    updated = true;
+                    remove.insert(instruction);
 
                     //println!("{location}, {coordinate}");
                 }
@@ -78,7 +70,7 @@ pub fn find_shovel() -> IVec2 {
 
                     let result = coordinates[&to] + relative;
                     coordinates.insert(instruction.0.clone(), result);
-                    updated = true;
+                    remove.insert(instruction);
 
                     //println!("{location}, {result}");
                 }
@@ -89,25 +81,35 @@ pub fn find_shovel() -> IVec2 {
 
                     let result = (coordinates[&a] + coordinates[&b]) / 2;
                     coordinates.insert(instruction.0.clone(), result);
-                    updated = true;
+                    remove.insert(instruction);
 
                     //println!("{location}, {result}");
                 }
             }
         }
 
-        if updated {
+        if !remove.is_empty() {
+            instructions.retain(|instruction| !remove.contains(instruction));
             continue;
         }
+
+        println!("Known coordinates:");
 
         for (location, coordinates) in coordinates {
             println!("{location}: {coordinates}");
         }
 
-        panic!("Failed to find X");
+        println!();
+        println!("Remaining instructions:");
+
+        for instruction in &instructions {
+            println!("{:?}", instruction);
+        }
+
+        panic!("Failed to find location");
     }
 
-    coordinates["SHOVEL"]
+    coordinates[&location]
 }
 
 fn parse_instructions() -> impl Iterator<Item = Instruction> {
