@@ -4,11 +4,14 @@ use glam::IVec2;
 
 type Location = String;
 
-#[derive(Debug)]
-enum Instruction {
-    Absolute(Location, IVec2),
-    Relative(Location, IVec2, Location),
-    Between(Location, Location, Location)
+#[derive(Clone, Debug)]
+struct Instruction(Location, Coordinate);
+
+#[derive(Clone, Debug)]
+enum Coordinate {
+    Absolute(IVec2),
+    Relative(IVec2, Location),
+    Between(Location, Location)
 }
 
 impl FromStr for Instruction {
@@ -20,16 +23,16 @@ impl FromStr for Instruction {
         let location = lines[0].to_string() as Location;
 
         if lines[2] == "between" {
-            return Ok(Instruction::Between(location, lines[3].to_string(), lines[5].to_string()));
+            return Ok(Instruction(location, Coordinate::Between(lines[3].to_string(), lines[5].to_string())));
         }
 
         if lines[2] == "at" {
             let coordinates: Vec<&str> = lines[3].split(',').collect();
-            return Ok(Instruction::Absolute(location, IVec2::new(coordinates[0].parse().unwrap(), coordinates[1].parse().unwrap())));
+            return Ok(Instruction(location, Coordinate::Absolute(IVec2::new(coordinates[0].parse().unwrap(), coordinates[1].parse().unwrap()))));
         }
 
         let coordinates: Vec<&str> = lines[2].split(',').collect();
-        Ok(Instruction::Relative(location, IVec2::new(coordinates[0].parse().unwrap(), coordinates[1].parse().unwrap()), lines[4].to_string()))
+        Ok(Instruction(location, Coordinate::Relative(IVec2::new(coordinates[0].parse().unwrap(), coordinates[1].parse().unwrap()), lines[4].to_string())))
     }
 }
 
@@ -38,13 +41,13 @@ pub fn find_shovel() -> IVec2 {
 
     let instructions: Vec<Instruction> = parse_instructions()
         .filter(|instruction| {
-            match instruction {
-                Instruction::Absolute(location, absolute) => {
-                    coordinates.insert(location.clone(), *absolute);
+            match instruction.1 {
+                Coordinate::Absolute(absolute) => {
+                    coordinates.insert(instruction.0.clone(), absolute);
                     false
                 }
-                Instruction::Relative(_, _, _) => true,
-                Instruction::Between(_, _, _) => true
+                Coordinate::Relative(_, _) => true,
+                Coordinate::Between(_, _) => true
             }
         })
         .collect();
@@ -54,46 +57,54 @@ pub fn find_shovel() -> IVec2 {
     }*/
 
     while !coordinates.contains_key("SHOVEL") {
-        let mut found = false;
+        let mut updated = false;
 
         for instruction in &instructions {
-            match instruction {
-                Instruction::Absolute(location, coordinate) => {
-                    if !coordinates.contains_key(location) {
-                        coordinates.insert(location.clone(), *coordinate);
-                        found = true;
+            if coordinates.contains_key(&instruction.0) {
+                continue;
+            }
 
-                        //println!("{location}, {coordinate}");
-                    }
+            match instruction.1.clone() {
+                Coordinate::Absolute(absolute) => {
+                    coordinates.insert(instruction.0.clone(), absolute);
+                    updated = true;
+
+                    //println!("{location}, {coordinate}");
                 }
-                Instruction::Relative(location, coordinate, from) => {
-                    if !coordinates.contains_key(location) && coordinates.contains_key(from) {
-                        let result = coordinates[from] + coordinate;
-                        coordinates.insert(location.clone(), result);
-                        found = true;
-
-                        //println!("{location}, {result}");
+                Coordinate::Relative(relative, to) => {
+                    if !coordinates.contains_key(&to) {
+                        continue;
                     }
+
+                    let result = coordinates[&to] + relative;
+                    coordinates.insert(instruction.0.clone(), result);
+                    updated = true;
+
+                    //println!("{location}, {result}");
                 }
-                Instruction::Between(location, between, and) => {
-                    if !coordinates.contains_key(location) && coordinates.contains_key(between) && coordinates.contains_key(and) {
-                        let result = (coordinates[between] + coordinates[and]) / 2;
-                        coordinates.insert(location.clone(), result);
-                        found = true;
-
-                        //println!("{location}, {result}");
+                Coordinate::Between(a, b) => {
+                    if !coordinates.contains_key(&a) || !coordinates.contains_key(&b) {
+                        continue;
                     }
+
+                    let result = (coordinates[&a] + coordinates[&b]) / 2;
+                    coordinates.insert(instruction.0.clone(), result);
+                    updated = true;
+
+                    //println!("{location}, {result}");
                 }
             }
         }
 
-        if !found {
-            for (location, coordinates) in coordinates {
-                println!("{location}: {coordinates}");
-            }
-
-            panic!("Failed to find X");
+        if updated {
+            continue;
         }
+
+        for (location, coordinates) in coordinates {
+            println!("{location}: {coordinates}");
+        }
+
+        panic!("Failed to find X");
     }
 
     coordinates["SHOVEL"]
