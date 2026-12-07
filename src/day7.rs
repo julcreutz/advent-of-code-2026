@@ -1,4 +1,6 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+use num_rational::Ratio;
+use num_traits::Zero;
 use std::str::FromStr;
 use glam::IVec2;
 
@@ -44,101 +46,90 @@ pub fn find_x() -> IVec2 {
     find("X".to_string())
 }
 
+type Frac = Ratio<i128>;
+
+type Row = (HashMap<Location, Frac>, Frac);
+
 fn find(location: Location) -> IVec2 {
-    let mut coordinates: HashMap<Location, IVec2> = HashMap::new();
-    let mut instructions: Vec<Instruction> = parse_instructions().collect();
-    let mut failed = false;
+    let mut axes: [Vec<Row>; 2] = [Vec::new(), Vec::new()];
 
-    while !coordinates.contains_key(&location) {
-        let mut remove = HashSet::new();
+    for Instruction(target, coordinate) in parse_instructions() {
+        for (axis, rows) in axes.iter_mut().enumerate() {
+            let mut row = HashMap::new();
 
-        for instruction in instructions.clone() {
-            if coordinates.contains_key(&instruction.0) {
-                continue;
-            }
-
-            match instruction.1.clone() {
-                Coordinate::Absolute(absolute) => {
-                    coordinates.insert(instruction.0.clone(), absolute);
-                    remove.insert(instruction);
-
-                    //println!("{location}, {coordinate}");
+            let constant = match &coordinate {
+                Coordinate::Absolute(v) => {
+                    row.insert(target.clone(), Frac::from_integer(1));
+                    v[axis]
                 }
-                Coordinate::Relative(relative, to) => {
-                    if !coordinates.contains_key(&to) {
-                        continue;
+                Coordinate::Relative(v, from) => {
+                    row.insert(target.clone(), Frac::from_integer(1));
+                    let e = row.entry(from.clone()).or_insert(Frac::from_integer(0));
+                    *e = *e - Frac::from_integer(1);
+                    v[axis]
+                }
+                Coordinate::Between(b, c) => {
+                    row.insert(target.clone(), Frac::from_integer(2));
+                    for n in [b, c] {
+                        let e = row.entry(n.clone()).or_insert(Frac::from_integer(0));
+                        *e = *e - Frac::from_integer(1);
                     }
-
-                    let result = coordinates[&to] + relative;
-                    coordinates.insert(instruction.0.clone(), result);
-                    remove.insert(instruction);
-
-                    //println!("{location}, {result}");
+                    0
                 }
-                Coordinate::Between(a, b) => {
-                    if !coordinates.contains_key(&a) || !coordinates.contains_key(&b) {
-                        continue;
-                    }
+            };
 
-                    let result = (coordinates[&a] + coordinates[&b]) / 2;
-                    coordinates.insert(instruction.0.clone(), result);
-                    remove.insert(instruction);
+            rows.push((row, Frac::from_integer(constant as i128)));
+        }
+    }
 
-                    //println!("{location}, {result}");
+    let [x, y] = axes.map(|rows| solve(rows, &location));
+    IVec2::new(x, y)
+}
+
+fn solve(rows: Vec<Row>, location: &Location) -> i32 {
+    let mut pivots: HashMap<Location, Row> = HashMap::new();
+
+    for (mut row, mut constant) in rows {
+        for (pivot, (pivot_row, pivot_constant)) in &pivots {
+            if let Some(&factor) = row.get(pivot) {
+                for (k, &v) in pivot_row {
+                    let e = row.entry(k.clone()).or_insert(Frac::from_integer(0));
+                    *e = *e - factor * v;
                 }
+                constant = constant - factor * *pivot_constant;
             }
         }
+        row.retain(|_, v| !v.is_zero());
 
-        if !remove.is_empty() {
-            instructions.retain(|instruction| !remove.contains(instruction));
+        let Some(pivot) = row.keys().next().cloned() else {
+            assert!(constant.is_zero(), "Inconsistent instructions");
             continue;
+        };
+
+        let factor = row[&pivot];
+        for v in row.values_mut() {
+            *v = *v / factor;
         }
+        constant = constant / factor;
 
-        failed = true;
-        break;
-    }
-
-    if failed {
-        println!("Known coordinates:");
-
-        for (location, coordinates) in &coordinates {
-            println!("{location}: {coordinates}");
-        }
-
-        println!();
-        println!("Remaining instructions:");
-
-        for instruction in &instructions {
-            println!("{:?}", instruction);
-        }
-
-        println!();
-        println!("Known coordinates in remaining instructions:");
-
-        for instruction in &instructions {
-            match instruction.1.clone() {
-                Coordinate::Absolute(_) => panic!("Unreachable"),
-                Coordinate::Relative(_, to) => {
-                    if coordinates.contains_key(&to) {
-                        println!("{to}: {}", coordinates[&to]);
-                    }
+        for (other_row, other_constant) in pivots.values_mut() {
+            if let Some(&g) = other_row.get(&pivot) {
+                for (k, &v) in &row {
+                    let e = other_row.entry(k.clone()).or_insert(Frac::from_integer(0));
+                    *e = *e - g * v;
                 }
-                Coordinate::Between(a, b) => {
-                    if coordinates.contains_key(&a) {
-                        println!("{a}: {}", coordinates[&a]);
-                    }
-
-                    if coordinates.contains_key(&b) {
-                        println!("{b}: {}", coordinates[&b]);
-                    }
-                }
+                *other_constant = *other_constant - g * constant;
+                other_row.retain(|_, v| !v.is_zero());
             }
         }
 
-        panic!("Failed to find location");
+        pivots.insert(pivot, (row, constant));
     }
 
-    coordinates[&location]
+    let (row, constant) = pivots.get(location).expect("Location is not determined");
+    assert!(row.len() == 1, "{location} is not determined");
+    assert_eq!(*constant.denom(), 1, "{location} is not on integer coordinates");
+    *constant.numer() as i32
 }
 
 fn parse_instructions() -> impl Iterator<Item = Instruction> {
