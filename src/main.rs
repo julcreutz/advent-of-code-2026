@@ -5,6 +5,7 @@ mod day3;
 mod day4;
 mod day5;
 mod day6;
+mod day7;
 
 fn main() {
     //day1()
@@ -12,7 +13,8 @@ fn main() {
     //day3()
     //day4()
     //day5()
-    day6()
+    //day6()
+    day7()
 }
 
 fn day1() {
@@ -54,5 +56,10 @@ fn day6() {
     println!("{result}");
 
     let result = day6::find_coordinates_of_2026();
+    println!("{result}");
+}
+
+fn day7() {
+    let result = day7::find_shovel();
     println!("{result}");
 }
